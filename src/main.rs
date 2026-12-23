@@ -3,7 +3,6 @@ use std::io::BufRead;
 use std::io::BufReader;
 use std::fs::File;
 use std::collections::HashMap;
-use std::thread::current;
 
 #[derive(Default, Debug)]
 struct TrieNode {
@@ -44,26 +43,37 @@ impl Trie {
 }
 
 fn main() {
-    // Read in the words from the give file
-    let words = match read_words() {
-        Ok(words) => words,
+    // Read in the words from the given file
+    let dict = match create_dict() {
+        Ok(dict) => dict,
         Err(err) => {
             eprintln!("Failed with {0}", err);
-            return; // Do not proceed
+            return; // Could not build dictionary
         }
     };
-    println!("Read in {0} words", words.len());
+
+    // Test if "boop" was loaded and is retrieveable    
+    if dict.contains("BOOP") {
+        println!("Found boop");
+    } else {
+        println!("Did not properly construct Trie");
+    }
 }
 
-// Read the file "4-letter-words.txt"
-fn read_words() -> Result<Vec<String>, Box<dyn std::error::Error>> {
+// Read the file "4-letter-words.txt" into dictionary
+fn create_dict() -> Result<Trie, Box<dyn std::error::Error>> {
+    let mut dict = Trie::new();
+    let mut counter = 0;
+
     let file = File::open("./src/4-letter-words.txt")?;
     let reader = BufReader::new(file);
 
-    let mut words = Vec::new();
     for line in reader.lines() {
-        words.push(line?);
+        dict.insert(&line?);
+        counter += 1;
     }
 
-    Ok(words)
+    println!("Read in {0} words", counter);
+
+    Ok(dict)
 }
