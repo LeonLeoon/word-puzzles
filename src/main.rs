@@ -2,11 +2,13 @@
 use std::io::BufRead;
 use std::io::BufReader;
 use std::fs::File;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
+use std::thread::current;
 
 #[derive(Default, Debug)]
 struct TrieNode {
-    children: HashMap<char, TrieNode>,
+    children: BTreeMap<char, TrieNode>,
+    prefix_count: usize,
     is_word: bool,
 }
 
@@ -25,6 +27,7 @@ impl Trie {
     fn insert(&mut self, word: &str) {
         let mut current_node = &mut self.root;
         for c in word.chars() {
+            current_node.prefix_count += 1;
             current_node = current_node.children.entry(c).or_default();
         }
         current_node.is_word = true;
@@ -40,6 +43,27 @@ impl Trie {
         }
         current_node.is_word
     }
+
+    fn random_word(&self) {
+        //let total = self.root.prefix_count;
+        //let mut word_key = fastrand::usize(0..total-1);
+        let mut word_key = 0; // ABBA:0 ZULU:2252S
+        println!("Word pos {}", word_key);
+
+        let mut current_node = &self.root;
+
+        for _ in 0..4 {
+            for(key, node) in current_node.children.iter() {
+                if word_key < node.prefix_count || word_key == 0 {
+                    print!("{0}", key);
+                    current_node = node; // CAREFUL
+                    break;
+                } else {
+                    word_key -= node.prefix_count;
+                }
+            }
+        }
+    }
 }
 
 fn main() {
@@ -54,10 +78,12 @@ fn main() {
 
     // Test if "boop" was loaded and is retrieveable    
     if dict.contains("BOOP") {
-        println!("Found boop");
+        println!("Found BOOP");
     } else {
-        println!("Did not properly construct Trie");
+        println!("Trie failed to include BOOP");
     }
+
+    dict.random_word();
 }
 
 // Read the file "4-letter-words.txt" into dictionary
