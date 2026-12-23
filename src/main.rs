@@ -1,4 +1,3 @@
-//use std::io;
 use std::io::BufRead;
 use std::io::BufReader;
 use std::fs::File;
@@ -32,7 +31,7 @@ impl Trie {
         current_node.is_word = true;
     }
 
-    fn contains(&self, word: &str) -> bool {
+    fn _contains(&self, word: &str) -> bool {
         let mut current_node = &self.root;
         for c in word.chars() {
             match current_node.children.get(&c) {
@@ -63,6 +62,41 @@ impl Trie {
         }
         word
     }
+
+    fn neighbors(&self, word: String) {
+        // Starting at the root node
+        let mut current_node = &self.root;
+        let mut prefix = String::new();
+
+        for (i, old) in word.char_indices() {
+            let path = &word[i+old.len_utf8()..];
+            println!("Checking pattern: {prefix}_{path}");
+
+            // This will check it the remaining path is accessible
+            // from the current node being checked.
+            for (wild, node) in current_node.children.iter() {
+                if old != *wild && self.path_explorer(node, path){
+                    println!("{prefix}{wild}{path}")
+                }
+            }
+            // After exhausting the layer progress the search
+            match current_node.children.get(&old) {
+                Some(node) => current_node = node,
+                None => panic!("Something went wrong!"),
+            }
+            prefix.push(old);
+        }
+    }
+
+    fn path_explorer(&self, mut current_node: &TrieNode, path: &str) -> bool {
+        for c in path.chars() {
+            match current_node.children.get(&c) {
+                Some(node) => current_node = node,
+                None => return false,
+            }
+        }
+        return current_node.is_word;
+    }
 }
 
 fn main() {
@@ -75,13 +109,6 @@ fn main() {
         }
     };
 
-    // Test if "boop" was loaded and is retrieveable    
-    if dict.contains("BOOP") {
-        println!("Found BOOP");
-    } else {
-        println!("Trie failed to include BOOP");
-    }
-
     // Start Word Bridge game
     word_bridge(&dict);
 }
@@ -89,23 +116,24 @@ fn main() {
 // Read the file "4-letter-words.txt" into dictionary
 fn create_dict() -> Result<Trie, Box<dyn std::error::Error>> {
     let mut dict = Trie::new();
-    let mut counter = 0;
 
     let file = File::open("./src/4-letter-words.txt")?;
     let reader = BufReader::new(file);
 
     for line in reader.lines() {
         dict.insert(&line?);
-        counter += 1;
     }
-
-    println!("Read in {0} words", counter);
 
     Ok(dict)
 }
 
 fn word_bridge(dict: &Trie) {
     // Choose starting target word
-    let target = dict.random_word();
-    println!("{target}");
+    // This might result in the same START and END words beign chosen
+    let start = dict.random_word();
+    //let end = dict.random_word();
+
+    // Build the solution tree
+    println!("Neighbors of the start word {start}");
+    dict.neighbors(start);
 }
