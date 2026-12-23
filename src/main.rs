@@ -3,7 +3,6 @@ use std::io::BufRead;
 use std::io::BufReader;
 use std::fs::File;
 use std::collections::BTreeMap;
-use std::thread::current;
 
 #[derive(Default, Debug)]
 struct TrieNode {
@@ -44,25 +43,25 @@ impl Trie {
         current_node.is_word
     }
 
-    fn random_word(&self) {
-        //let total = self.root.prefix_count;
-        //let mut word_key = fastrand::usize(0..total-1);
-        let mut word_key = 0; // ABBA:0 ZULU:2252S
-        println!("Word pos {}", word_key);
+    fn random_word(&self) -> String {
+        let mut word = String::new();
+
+        let total = self.root.prefix_count;
+        let mut word_key = fastrand::usize(0..total-1);
 
         let mut current_node = &self.root;
-
         for _ in 0..4 {
             for(key, node) in current_node.children.iter() {
-                if word_key < node.prefix_count || word_key == 0 {
-                    print!("{0}", key);
-                    current_node = node; // CAREFUL
+                if word_key < node.prefix_count || node.is_word{
+                    word.push(*key);
+                    current_node = node;
                     break;
                 } else {
                     word_key -= node.prefix_count;
                 }
             }
         }
+        word
     }
 }
 
@@ -83,7 +82,8 @@ fn main() {
         println!("Trie failed to include BOOP");
     }
 
-    dict.random_word();
+    // Start Word Bridge game
+    word_bridge(&dict);
 }
 
 // Read the file "4-letter-words.txt" into dictionary
@@ -102,4 +102,10 @@ fn create_dict() -> Result<Trie, Box<dyn std::error::Error>> {
     println!("Read in {0} words", counter);
 
     Ok(dict)
+}
+
+fn word_bridge(dict: &Trie) {
+    // Choose starting target word
+    let target = dict.random_word();
+    println!("{target}");
 }
